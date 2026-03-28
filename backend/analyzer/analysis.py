@@ -1,22 +1,17 @@
 def analyze_code(code: str):
-    result = {}
+    warnings = []
+    lines = code.split("\n")
 
-    #Nested loops
-    if(code.count("for")>=2):
-        result["complexity_warning"] = "Nested loops detected"
+    if "for" in code and "for" in code.split("for", 1)[1]:
+        warnings.append("Possible nested loop → high complexity")
 
-    #Long code
-    if len(code.split("\n")) > 50:
-        result["length_warning"] = "Code is to long"
+    if len(lines) > 50:
+        warnings.append("Code is too long")
 
-    #Too many variables
-    if code.count("int") > 5:
-        result["variable_warning"] = "Too many variables"
+    if code.count("int ") > 5:
+        warnings.append("Too many variables declared")
 
-    #Debug prints
     if "print(" in code:
-        result["debug_warning"] = "Remove debug prints"
+        warnings.append("Remove debug print statements")
 
-    
-
-    return result
+    return warnings   
