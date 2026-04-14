@@ -20,12 +20,20 @@ app.post("/review", (req, res) => {
 
   const { code, language } = req.body;
 
-  res.json({
-    success: true,
-    message: "Dummy review response",
-    receivedCode: code,
-    language: language
-  });
+  const response = {
+    summary: "Code looks good overall.",
+    issues: [
+      {
+        line: 1,
+        issue: "Example issue",
+        severity: "low",
+        suggestion: "Fix example"
+      }
+    ],
+    improved_code: code
+  };
+
+  res.json(response);
   
 });
 
