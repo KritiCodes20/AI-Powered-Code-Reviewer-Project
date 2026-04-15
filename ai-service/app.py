@@ -11,18 +11,20 @@ def health():
     return{"status": "OK"}
 
 @app.route('/review',methods=['POST'])
-
 def review_code():
+
     data=request.get_json()
 
     if not data or 'code' not in data:
         return jsonify({"error": "No input provided or 'code' field missing"}), 400
     
-    code_content=data.get('code','')
+    code = data.get('code', '')
+
+    issues = []
 
     # Validating response structure
 
-    if "=" in code and "==" not in code:
+    if "if(" in code and "=" in code and "==" not in code:
         issues.append({
             "line": 1,
             "issue": "Possible assignment used instead of comparison",
@@ -48,19 +50,12 @@ def review_code():
 
 
     mock_response = {
-        "summary": "Mock Analysis: Your code looks functional",
-        "issues": [
-            {
-                "line": 1,
-                "issue": "Potential exposure risk",
-                "severity": "medium",
-                "suggestion": "Ensure inputs are sanitized"
-            }
-        ],
-        "improved_code": code_content
+        "summary": "Mock Analysis: Issues detected in your code" if issues else "Mock Analysis: Your code looks functional",
+        "issues": issues,
+        "improved_code": code
     }
 
-    return jsonify(mock_response),200
+    return jsonify(mock_response), 200
 
 if __name__ == "__main__":
     app.run(port=8000, debug=True)
