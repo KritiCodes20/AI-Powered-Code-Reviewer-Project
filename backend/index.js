@@ -33,6 +33,9 @@ app.post("/review", async (req, res) => {
       {
         code,
         language
+      },
+      {
+        timeout: 5000
       }
     );
 
