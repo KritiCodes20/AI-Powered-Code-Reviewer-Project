@@ -38,7 +38,7 @@ def review_code():
             "issue": "Variable 'c' is not defined",
             "severity": "high",
             "suggestion": "Declare variable before use"
-    })   
+        })   
         
     if "var " in code:
         issues.append({
@@ -46,7 +46,7 @@ def review_code():
             "issue": "Use of 'var' instead of 'let/const'",
             "severity": "low",
             "suggestion": "Use 'let' or 'const'"
-    })        
+        })        
 
 
     mock_response = {
