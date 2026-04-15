@@ -24,7 +24,7 @@ def review_code():
 
     # Validating response structure
 
-    if "=" in code and "==" not in code:
+    if "if(" in code and "=" in code and "==" not in code:
         issues.append({
             "line": 1,
             "issue": "Possible assignment used instead of comparison",
@@ -50,7 +50,7 @@ def review_code():
 
 
     mock_response = {
-        "summary": "Mock Analysis: Your code looks functional",
+        "summary": "Mock Analysis: Issues detected in your code" if issues else "Mock Analysis: Your code looks functional",
         "issues": issues,
         "improved_code": code
     }
