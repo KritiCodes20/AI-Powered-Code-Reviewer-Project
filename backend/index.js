@@ -9,15 +9,18 @@ app.use(express.json());
 
 const PORT = 5000;
 
+
 // Root route
 app.get("/", (req, res) => {
   res.send("Backend is running");
 });
 
+
 // Health route
 app.get("/health", (req, res) => {
   res.json({ status: "OK" });
 });
+
 
 // Review route (Node → Flask connection)
 app.post("/review", async (req, res) => {
@@ -31,12 +34,12 @@ app.post("/review", async (req, res) => {
     const flaskResponse = await axios.post(
       "http://127.0.0.1:8000/review",
       {
-        code,
-        language
+        code: code,
+        language: language
       },
-      {
-        timeout: 5000
-      }
+      // {
+      //   timeout: 5000
+      // }
     );
 
     console.log("Response received from Flask");
@@ -45,9 +48,9 @@ app.post("/review", async (req, res) => {
 
   } catch (error) {
 
-    console.error("Flask connection error:", error.message);
+    console.error("Error connecting to Flask:", error.message);
 
-    res.status(500).json({ 
+    res.status(500).json({
       error: "Failed to review code and to connect to AI service"
     });
 
