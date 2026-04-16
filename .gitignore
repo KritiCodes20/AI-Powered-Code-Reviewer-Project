@@ -8,6 +8,5 @@ frontend/dist/
 ai-service/venv/ 
 __pycache__/
 *.pyc
-
-.env
+ai-service/.env
 .DS_Store
