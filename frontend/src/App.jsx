@@ -56,7 +56,7 @@ function App() {
         height="400px"
         defaultLanguage="javascript"
         value={code}
-        onChange={(value) => setCode(value)}
+        onChange={(value) => setCode(value || "")}
       />
 
       <br />
@@ -92,8 +92,8 @@ function App() {
                     issue.severity === "high"
                       ? "red"
                       : issue.severity === "medium"
-                      ? "orange"
-                      : "green"
+                        ? "orange"
+                        : "green"
                 }}>
                   {issue.severity.toUpperCase()}
                 </span>
@@ -104,6 +104,21 @@ function App() {
               </li>
             ))}
           </ul>
+
+          <h2>Improved Code</h2>
+
+          <pre
+            style={{
+              maxHeight: "250px",
+              overflowY: "auto",
+              background: "#f5f5f5",
+              padding: "10px",
+              borderRadius: "5px",
+              whiteSpace: "pre-wrap"
+            }}
+          >
+            {response.improved_code}
+          </pre>
 
         </div>
       )}
