@@ -9,6 +9,13 @@ app.use(express.json());
 
 const PORT = 5000;
 
+// Logging Middleware (From your Stashed changes)
+// This helps you see requests in the terminal as they happen
+app.use((req, res, next) => {
+  console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
+  next();
+});
+
 // Root route
 app.get("/", (req, res) => {
   res.send("Backend is running");
@@ -21,38 +28,34 @@ app.get("/health", (req, res) => {
 
 // Review route (Node → Flask connection)
 app.post("/review", async (req, res) => {
+  const { code, language } = req.body;
+
+  console.log(`Reviewing ${language} code...`);
+  console.log("Forwarding request to Flask AI Service...");
+
   try {
-
-    const { code, language } = req.body;
-
-    console.log("Received request from frontend");
-    console.log("Forwarding request to Flask...");
-
-    const flaskResponse = await axios.post(
-      "http://127.0.0.1:8000/review",
-      {
-        code,
-        language
-      },
-      {
-        timeout: 5000
-      }
-    );
-
-    console.log("Response received from Flask");
-
-    res.json(flaskResponse.data);
-
-  } catch (error) {
-
-    console.error("Flask connection error:", error.message);
-
-    res.status(500).json({ 
-      error: "Failed to review code and to connect to AI service"
+    // IMPORTANT: Check your Flask port. 
+    // Use "http://127.0.0.1:8000/review" OR "http://127.0.0.1:5001/analyze" 
+    // depending on your Python code. I'll use 8000/review based on your Upstream.
+    const aiServiceResponse = await axios.post("http://127.0.0.1:8000/review", {
+      code,
+      language
     });
 
-  }
+    console.log("Response received from Flask ✅");
+    
+    // Send the AI's actual results back to the frontend
+    res.json(aiServiceResponse.data);
 
+  } catch (error) {
+    console.error("Error connecting to AI Service ❌:", error.message);
+    
+    res.status(500).json({
+      summary: "The AI Service is currently unavailable.",
+      issues: [],
+      error: error.message
+    });
+  }
 });
 
 
