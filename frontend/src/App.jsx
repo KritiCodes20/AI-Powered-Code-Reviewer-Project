@@ -1,123 +1,159 @@
 import React, { useState } from "react";
 import Editor from "@monaco-editor/react";
-import axios from "axios";
+// We use the service import for cleaner code
+import { reviewCode } from "./services/api"; 
 
 function App() {
   const [code, setCode] = useState("");
-  const [response, setResponse] = useState(null);
+  const [language, setLanguage] = useState("javascript");
+  const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  const reviewCode = async () => {
-    if (!code) {
-      alert("Please enter some code first!");
+  const handleReview = async () => {
+    if (!code.trim()) {
+      alert("Please enter code first!");
       return;
     }
 
+    setLoading(true);
+    setError(null);
+    setResult(null);
+
     try {
-      setLoading(true);
-
-      const res = await axios.post(
-        "http://localhost:5000/review",
-        {
-          code: code,
-          language: "javascript"
-        }
-      );
-
-      setResponse(res.data);
-
+      // Calling the service function you imported
+      const data = await reviewCode(code, language);
+      setResult(data);
     } catch (error) {
       console.error(error);
-      alert("Error connecting to backend");
+      setError("Error reviewing code ❌. Make sure your backend is running on port 5000.");
+      setResult(null);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div
-      style={{
-        padding: "40px",
-        maxWidth: "900px",
-        margin: "auto",
-        textAlign: "center"
-      }}
-    >
+    <div style={{
+      padding: "20px",
+      maxWidth: "1000px",
+      margin: "auto",
+      textAlign: "center",
+      backgroundColor: "#121212", 
+      color: "white",
+      minHeight: "100vh"
+    }}>
       <h1>AI Code Reviewer</h1>
+
+      <select 
+        value={language} 
+        onChange={(e) => setLanguage(e.target.value)}
+        style={{ padding: "5px", marginBottom: "20px" }}
+      >
+        <option value="javascript">JavaScript</option>
+        <option value="python">Python</option>
+        <option value="java">Java</option>
+      </select>
 
       <Editor
         height="400px"
-        defaultLanguage="javascript"
+        width="100%"
+        language={language}
+        theme="vs-dark"
         value={code}
+        options={{
+          fontSize: 16,
+          minimap: { enabled: false },
+          padding: { top: 10 }
+        }}
         onChange={(value) => setCode(value || "")}
       />
 
       <br />
 
-      <button
-        onClick={reviewCode}
+      <button onClick={handleReview}
+        disabled={loading}
         style={{
           marginTop: "20px",
           padding: "10px 20px",
+          backgroundColor: loading ? "#555" : "#4CAF50",
+          color: "white",
+          border: "none",
+          borderRadius: "5px",
+          cursor: loading ? "not-allowed" : "pointer",
           fontSize: "16px"
         }}
       >
         {loading ? "Reviewing..." : "Review Code"}
       </button>
 
-      {response && (
-        <div
-          style={{
-            marginTop: "40px",
-            textAlign: "left"
-          }}
-        >
-          <h2>Summary</h2>
-          <p>{response.summary}</p>
+      {error && <p style={{ color: "#ff4d4d", marginTop: "10px" }}>{error}</p>}
 
-          <h2>Issues</h2>
-          <ul>
-            {response.issues.map((issue, index) => (
-              <li key={index} style={{ marginBottom: "10px" }}>
-                <span
-                  style={{
-                    color:
-                      issue.severity === "high"
-                        ? "red"
-                        : issue.severity === "medium"
-                        ? "orange"
-                        : "green"
-                  }}
-                >
-                  {issue.severity.toUpperCase()}
-                </span>
+      {result && (
+        <div style={{ marginTop: "20px", textAlign: "left" }}>
+          <h2>📊 Analysis Result</h2>
 
-                {" — "} {issue.issue}
+          {/* If the AI returns a simple string */}
+          {typeof result === "string" && (
+            <pre style={{
+              background: "#1e1e1e",
+              color: "#00ff9f",
+              padding: "15px",
+              borderRadius: "8px",
+              whiteSpace: "pre-wrap",
+              border: "1px solid #333"
+            }}>
+              {result}
+            </pre>
+          )}
 
-                <div>
-                  <strong>Line:</strong> {issue.line}
-                </div>
+          {/* If the AI returns structured JSON */}
+          {typeof result === "object" && (
+            <>
+              <p><strong>Summary:</strong> {result.summary || "No summary available"}</p>
+              <h3>⚠️ Issues ({(result.issues || []).length})</h3>
 
-                <div>
-                  <strong>Suggestion:</strong> {issue.suggestion}
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          <h2>Improved Code</h2>
-          <pre
-            style={{
-              maxHeight: "250px",
-              overflowY: "auto",
-              background: "#f5f5f5",
-              padding: "10px",
-              borderRadius: "5px",
-              whiteSpace: "pre-wrap"
-            }}
-          >
-            {response.improved_code}
-          </pre>
+              {(result.issues || []).length === 0 ? (
+                <p>No issues found ✅</p>
+              ) : (
+                (result.issues || []).map((issue, index) => (
+                  <div key={index} style={{
+                    background: "#1e1e1e",
+                    color: "white",
+                    padding: "15px",
+                    marginBottom: "10px",
+                    borderRadius: "5px",
+                    borderLeft: issue.severity === "high" ? "5px solid #ff4d4d" : "5px solid #ffa500"
+                  }}>
+                    <p><strong>Line:</strong> {issue.line}</p>
+                    <p><strong>Issue:</strong> {issue.issue}</p>
+                    <p><strong>Suggestion:</strong> {issue.suggestion}</p>
+                    <p style={{ 
+                      color: issue.severity === "high" ? "#ff4d4d" : "#ffa500",
+                      fontWeight: "bold" 
+                    }}>
+                      Severity: {issue.severity?.toUpperCase()}
+                    </p>
+                  </div>
+                ))
+              )}
+              
+              {result.improved_code && (
+                <>
+                  <h3>✅ Improved Code</h3>
+                  <pre style={{
+                    background: "#1e1e1e",
+                    color: "#00ff9f",
+                    padding: "15px",
+                    borderRadius: "8px",
+                    overflowX: "auto"
+                  }}>
+                    {result.improved_code}
+                  </pre>
+                </>
+              )}
+            </>
+          )}
         </div>
       )}
     </div>
