@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import Editor from "@monaco-editor/react";
-// We use the service import for cleaner code
-import { reviewCode } from "./services/api"; 
+import { reviewCode } from "./services/api";
 
 function App() {
   const [code, setCode] = useState("");
@@ -21,7 +20,6 @@ function App() {
     setResult(null);
 
     try {
-      // Calling the service function you imported
       const data = await reviewCode(code, language);
       setResult(data);
     } catch (error) {
@@ -39,7 +37,7 @@ function App() {
       maxWidth: "1000px",
       margin: "auto",
       textAlign: "center",
-      backgroundColor: "#121212", 
+      backgroundColor: "#121212",
       color: "white",
       minHeight: "100vh"
     }}>
@@ -71,7 +69,8 @@ function App() {
 
       <br />
 
-      <button onClick={handleReview}
+      <button
+        onClick={handleReview}
         disabled={loading}
         style={{
           marginTop: "20px",
@@ -93,65 +92,48 @@ function App() {
         <div style={{ marginTop: "20px", textAlign: "left" }}>
           <h2>📊 Analysis Result</h2>
 
-          {/* If the AI returns a simple string */}
-          {typeof result === "string" && (
-            <pre style={{
-              background: "#1e1e1e",
-              color: "#00ff9f",
-              padding: "15px",
-              borderRadius: "8px",
-              whiteSpace: "pre-wrap",
-              border: "1px solid #333"
-            }}>
-              {result}
-            </pre>
+          <p><strong>Summary:</strong> {result.summary || "No summary available"}</p>
+
+          <h3>⚠️ Issues ({(result.issues || []).length})</h3>
+
+          {(result.issues || []).length === 0 ? (
+            <p>No issues found ✅</p>
+          ) : (
+            (result.issues || []).map((issue, index) => (
+              <div key={index} style={{
+                background: "#1e1e1e",
+                padding: "15px",
+                marginBottom: "10px",
+                borderRadius: "5px",
+                borderLeft: issue.severity === "high"
+                  ? "5px solid #ff4d4d"
+                  : "5px solid #ffa500"
+              }}>
+                <p><strong>Line:</strong> {issue.line}</p>
+                <p><strong>Issue:</strong> {issue.issue}</p>
+                <p><strong>Suggestion:</strong> {issue.suggestion}</p>
+                <p style={{
+                  color: issue.severity === "high" ? "#ff4d4d" : "#ffa500",
+                  fontWeight: "bold"
+                }}>
+                  Severity: {issue.severity?.toUpperCase()}
+                </p>
+              </div>
+            ))
           )}
 
-          {/* If the AI returns structured JSON */}
-          {typeof result === "object" && (
+          {result.improved_code && (
             <>
-              <p><strong>Summary:</strong> {result.summary || "No summary available"}</p>
-              <h3>⚠️ Issues ({(result.issues || []).length})</h3>
-
-              {(result.issues || []).length === 0 ? (
-                <p>No issues found ✅</p>
-              ) : (
-                (result.issues || []).map((issue, index) => (
-                  <div key={index} style={{
-                    background: "#1e1e1e",
-                    color: "white",
-                    padding: "15px",
-                    marginBottom: "10px",
-                    borderRadius: "5px",
-                    borderLeft: issue.severity === "high" ? "5px solid #ff4d4d" : "5px solid #ffa500"
-                  }}>
-                    <p><strong>Line:</strong> {issue.line}</p>
-                    <p><strong>Issue:</strong> {issue.issue}</p>
-                    <p><strong>Suggestion:</strong> {issue.suggestion}</p>
-                    <p style={{ 
-                      color: issue.severity === "high" ? "#ff4d4d" : "#ffa500",
-                      fontWeight: "bold" 
-                    }}>
-                      Severity: {issue.severity?.toUpperCase()}
-                    </p>
-                  </div>
-                ))
-              )}
-              
-              {result.improved_code && (
-                <>
-                  <h3>✅ Improved Code</h3>
-                  <pre style={{
-                    background: "#1e1e1e",
-                    color: "#00ff9f",
-                    padding: "15px",
-                    borderRadius: "8px",
-                    overflowX: "auto"
-                  }}>
-                    {result.improved_code}
-                  </pre>
-                </>
-              )}
+              <h3>✅ Improved Code</h3>
+              <pre style={{
+                background: "#1e1e1e",
+                color: "#00ff9f",
+                padding: "15px",
+                borderRadius: "8px",
+                overflowX: "auto"
+              }}>
+                {result.improved_code}
+              </pre>
             </>
           )}
         </div>
@@ -160,4 +142,4 @@ function App() {
   );
 }
 
-export default App;
+export default App; 
