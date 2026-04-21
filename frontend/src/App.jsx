@@ -84,7 +84,7 @@ function App() {
           fontSize: "16px"
         }}
       >
-        {loading ? "Reviewing..." : "Review Code"}
+        {loading ? "Analysing with AI..." : "Review Code"}
       </button>
 
       {error && <p style={{ color: "#ff4d4d", marginTop: "10px" }}>{error}</p>}
@@ -110,11 +110,11 @@ function App() {
           {/* If the AI returns structured JSON */}
           {typeof result === "object" && (
             <>
-              <p><strong>Summary:</strong> {result.summary || "No summary available"}</p>
-              <h3>⚠️ Issues ({(result.issues || []).length})</h3>
+              <div style={{ background: "#1e1e1e", padding: "15px", borderRadius: "8px", marginBottom: "15px" }}><strong>Summary:</strong> <p>{result.summary || "No summary available"}</p></div>
+              <h3>⚠️ Issues Found: {(result.issues || []).length}</h3>
 
               {(result.issues || []).length === 0 ? (
-                <p>No issues found ✅</p>
+                <p style={{ color: "#00c853", fontWeight: "bold"}}>✅ No issues detected - clean code!</p>
               ) : (
                 (result.issues || []).map((issue, index) => (
                   <div key={index} style={{
@@ -123,7 +123,7 @@ function App() {
                     padding: "15px",
                     marginBottom: "10px",
                     borderRadius: "5px",
-                    borderLeft: issue.severity === "high" ? "5px solid #ff4d4d" : "5px solid #ffa500"
+                    borderLeft: issue.severity === "high" ? "5px solid #ff4d4d" : issue.severity === "medium" ? "5px solid #ffa500" : "5px solid #00c853"
                   }}>
                     <p><strong>Line:</strong> {issue.line}</p>
                     <p><strong>Issue:</strong> {issue.issue}</p>
@@ -146,7 +146,8 @@ function App() {
                     color: "#00ff9f",
                     padding: "15px",
                     borderRadius: "8px",
-                    overflowX: "auto"
+                    overflowX: "auto",
+                    border: "1px solid #333"
                   }}>
                     {result.improved_code}
                   </pre>
