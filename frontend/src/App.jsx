@@ -24,117 +24,160 @@ function App() {
       setResult(data);
     } catch (error) {
       console.error(error);
-      setError("Error reviewing code ❌. Make sure your backend is running on port 5000.");
-      setResult(null);
+      setError("Error reviewing code ❌. Make sure backend is running.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{
-      padding: "20px",
-      maxWidth: "1000px",
-      margin: "auto",
-      textAlign: "center",
-      backgroundColor: "#121212",
-      color: "white",
-      minHeight: "100vh"
-    }}>
-      <h1>AI Code Reviewer</h1>
+    <div
+      style={{
+        padding: "20px",
+        maxWidth: "1100px",
+        margin: "auto",
+        backgroundColor: "#121212",
+        color: "white",
+        minHeight: "100vh",
+      }}
+    >
+      <h1 style={{ textAlign: "center" }}>🚀 AI Code Reviewer</h1>
 
-      <select 
-        value={language} 
-        onChange={(e) => setLanguage(e.target.value)}
-        style={{ padding: "5px", marginBottom: "20px" }}
-      >
-        <option value="javascript">JavaScript</option>
-        <option value="python">Python</option>
-        <option value="java">Java</option>
-      </select>
+      {/* Language Selector */}
+      <div style={{ textAlign: "center", marginBottom: "15px" }}>
+        <select
+          value={language}
+          onChange={(e) => setLanguage(e.target.value)}
+          style={{ padding: "6px", borderRadius: "5px" }}
+        >
+          <option value="javascript">JavaScript</option>
+          <option value="python">Python</option>
+          <option value="java">Java</option>
+        </select>
+      </div>
 
+      {/* Code Editor */}
       <Editor
         height="400px"
-        width="100%"
         language={language}
         theme="vs-dark"
         value={code}
         options={{
-          fontSize: 16,
+          fontSize: 15,
           minimap: { enabled: false },
-          padding: { top: 10 }
+          padding: { top: 10 },
         }}
         onChange={(value) => setCode(value || "")}
       />
 
-      <br />
+      {/* Button */}
+      <div style={{ textAlign: "center" }}>
+        <button
+          onClick={handleReview}
+          disabled={loading}
+          style={{
+            marginTop: "20px",
+            padding: "10px 20px",
+            backgroundColor: loading ? "#555" : "#4CAF50",
+            color: "white",
+            border: "none",
+            borderRadius: "6px",
+            cursor: loading ? "not-allowed" : "pointer",
+            fontSize: "16px",
+          }}
+        >
+          {loading ? "Reviewing..." : "Review Code"}
+        </button>
+      </div>
 
-      <button
-        onClick={handleReview}
-        disabled={loading}
-        style={{
-          marginTop: "20px",
-          padding: "10px 20px",
-          backgroundColor: loading ? "#555" : "#4CAF50",
-          color: "white",
-          border: "none",
-          borderRadius: "5px",
-          cursor: loading ? "not-allowed" : "pointer",
-          fontSize: "16px"
-        }}
-      >
-        {loading ? "Reviewing..." : "Review Code"}
-      </button>
+      {/* Error */}
+      {error && (
+        <p style={{ color: "#ff4d4d", textAlign: "center", marginTop: "10px" }}>
+          {error}
+        </p>
+      )}
 
-      {error && <p style={{ color: "#ff4d4d", marginTop: "10px" }}>{error}</p>}
+      {/* RESULT */}
+      {result && typeof result === "object" && (
+        <div style={{ marginTop: "30px" }}>
+          
+          {/* Summary Card */}
+          <div
+            style={{
+              background: "#1e1e1e",
+              padding: "15px",
+              borderRadius: "10px",
+              marginBottom: "20px",
+            }}
+          >
+            <h3>📊 Summary</h3>
+            <p>{result.summary || "No summary available"}</p>
+          </div>
 
-      {result && (
-        <div style={{ marginTop: "20px", textAlign: "left" }}>
-          <h2>📊 Analysis Result</h2>
-
-          <p><strong>Summary:</strong> {result.summary || "No summary available"}</p>
-
-          <h3>⚠️ Issues ({(result.issues || []).length})</h3>
+          {/* Issues */}
+          <h3>
+            ⚠️ Issues{" "}
+            <span
+              style={{
+                background: "#ff4d4d",
+                padding: "4px 8px",
+                borderRadius: "5px",
+              }}
+            >
+              {(result.issues || []).length}
+            </span>
+          </h3>
 
           {(result.issues || []).length === 0 ? (
-            <p>No issues found ✅</p>
+            <p style={{ color: "#52c41a" }}>✅ No issues found</p>
           ) : (
-            (result.issues || []).map((issue, index) => (
-              <div key={index} style={{
-                background: "#1e1e1e",
-                padding: "15px",
-                marginBottom: "10px",
-                borderRadius: "5px",
-                borderLeft: issue.severity === "high"
-                  ? "5px solid #ff4d4d"
-                  : "5px solid #ffa500"
-              }}>
-                <p><strong>Line:</strong> {issue.line}</p>
-                <p><strong>Issue:</strong> {issue.issue}</p>
-                <p><strong>Suggestion:</strong> {issue.suggestion}</p>
-                <p style={{
-                  color: issue.severity === "high" ? "#ff4d4d" : "#ffa500",
-                  fontWeight: "bold"
-                }}>
-                  Severity: {issue.severity?.toUpperCase()}
-                </p>
-              </div>
-            ))
+            (result.issues || []).map((issue, index) => {
+              const color =
+                issue.severity === "high"
+                  ? "#ff4d4d"
+                  : issue.severity === "medium"
+                  ? "#ffa500"
+                  : "#52c41a";
+
+              return (
+                <div
+                  key={index}
+                  style={{
+                    background: "#1e1e1e",
+                    padding: "12px",
+                    marginBottom: "10px",
+                    borderRadius: "8px",
+                    borderLeft: `6px solid ${color}`,
+                  }}
+                >
+                  <p><strong>📍 Line:</strong> {issue.line}</p>
+                  <p><strong>🚨 Issue:</strong> {issue.issue}</p>
+                  <p><strong>💡 Suggestion:</strong> {issue.suggestion}</p>
+                  <p style={{ color, fontWeight: "bold" }}>
+                    ⚡ Severity: {issue.severity?.toUpperCase()}
+                  </p>
+                </div>
+              );
+            })
           )}
 
+          {/* Improved Code */}
           {result.improved_code && (
-            <>
+            <div style={{ marginTop: "25px" }}>
               <h3>✅ Improved Code</h3>
-              <pre style={{
-                background: "#1e1e1e",
-                color: "#00ff9f",
-                padding: "15px",
-                borderRadius: "8px",
-                overflowX: "auto"
-              }}>
-                {result.improved_code}
-              </pre>
-            </>
+
+              <Editor
+                height="300px"
+                language={language}
+                theme="vs-dark"
+                value={result.improved_code}
+                options={{
+                  readOnly: true,
+                  minimap: { enabled: false },
+                  fontSize: 14,
+                }}
+              />
+            </div>
           )}
         </div>
       )}
@@ -142,4 +185,4 @@ function App() {
   );
 }
 
-export default App; 
+export default App;
