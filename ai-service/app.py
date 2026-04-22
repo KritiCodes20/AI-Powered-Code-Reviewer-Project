@@ -1,119 +1,212 @@
-
 from flask import Flask, request, jsonify
+from flask_cors import CORS
 import requests
 import os
 import json
-import re
 from dotenv import load_dotenv
 
 load_dotenv()
 
 app = Flask(__name__)
+CORS(app)
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+MODEL_NAME = "meta-llama/llama-3-8b-instruct"
+
+if not OPENROUTER_API_KEY:
+    raise ValueError("Missing OPENROUTER_API_KEY in .env")
 
 
-@app.route("/")
-def home():
-    return "Flask AI Service is Running"
+# ✅ -------- Schema Validation --------
+def validate_schema(data):  
+    if not isinstance(data, dict):
+        return False
+
+    if "issues" not in data or not isinstance(data["issues"], list):
+        return False
+
+    for issue in data["issues"]:
+        if not isinstance(issue, dict):
+            return False
+        required = ["line", "issue", "severity", "suggestion"]
+        if not all(k in issue for k in required):
+            return False
+
+    return True
 
 
-@app.route("/health")
-def health():
-    return {"status": "OK"}
+# ✅ -------- Safe JSON Parse --------
+def safe_json_parse(text):
+    try:
+        return json.loads(text)
+    except:
+        return None
+
+
+# ✅ -------- Static Checks with Line Detection --------
+def static_checks(code):
+    issues = []
+    lines = code.split("\n")
+
+    for i, line in enumerate(lines, start=1):
+        if "eval(" in line:
+            issues.append({
+                "line": i,
+                "issue": "Use of eval() (security risk)",
+                "severity": "high",
+                "suggestion": "Replace eval(...) with direct expression (e.g., result * 2)",
+                "source": "static"
+            })
+
+        if "var " in line:
+            issues.append({
+                "line": i,
+                "issue": "Usage of 'var' (outdated)",
+                "severity": "low",
+                "suggestion": "Use let or const instead",
+                "source": "static"
+            })
+
+    return issues
+
+
+# ✅ -------- Deduplicate Issues --------
+def deduplicate_issues(issues):
+    seen = set()
+    unique = []
+
+    for issue in issues:
+        key = (issue.get("issue").lower(), issue.get("line"))
+        if key not in seen:
+            seen.add(key)
+            unique.append(issue)
+
+    return unique
 
 
 @app.route("/review", methods=["POST"])
 def review_code():
+    try:
+        data = request.get_json()
 
-    data = request.get_json()
+        if not data or "code" not in data:
+            return jsonify({"error": "Missing code input"}), 400
 
-    if not data or "code" not in data:
-        return jsonify({"error": "Missing code input"}), 400
+        code_content = data.get("code", "")
+        language = data.get("language", "javascript")
 
-    code_content = data.get("code")
-    language = data.get("language", "javascript")
+        # 🔥 FINAL STRONG PROMPT
+        prompt = f"""
+Analyze this {language} code as a strict senior engineer.
 
-    prompt = f"""
-You are an AI code reviewer.
-
-Analyze the following {language} code and return ONLY valid JSON.
-
-Rules:
-- Detect undefined variables as HIGH severity
-- Detect syntax errors as HIGH severity
-- Detect unused variables as LOW severity
-- Detect style issues as LOW severity
-- Detect performance issues as MEDIUM severity
-- Always classify severity correctly
-- Ensure JSON is strictly valid
-- Escape newline characters properly
-- Do NOT include markdown
-- Include briefly explained summarisation
-
-Format:
-
+RETURN STRICT JSON ONLY:
 {{
-  "summary": "Brief summarisation of issues and improvements",
+  "summary": "Overall assessment",
   "issues": [
     {{
-      "line": number,
-      "issue": "descirption",
+      "line": 1,
+      "issue": "Description",
       "severity": "low|medium|high",
-      "suggestion": "recommended fix"
+      "suggestion": "Fix"
     }}
   ],
-  "improved_code": "escaped string version"
+  "improved_code": "Full corrected code"
 }}
 
-Code:
+RULES:
+1. Analyze ONLY the given code. Do NOT assume external context.
+2. Detect undefined variables ONLY if they are used without declaration.
+3. Function parameters and default parameters are ALWAYS defined.
+4. Do NOT assume missing values or runtime scenarios.
+5. eval() usage → HIGH severity.
+6. Assignment inside condition (if(a = 5)) → HIGH severity.
+7. Use of var → LOW severity.
+8. Do NOT report false positives.
+9. Only report issues that are directly visible in the code.
+10. If code is correct, return empty issues array.
+11. Do NOT invent issues or hypothetical bugs.
+12. Preserve original logic strictly.
+13. Improved code must fix only real issues.
+14. Do NOT modify correct code unnecessarily.
+15. Suggestions must be specific and actionable.
+16. Never speculate about values not explicitly present.
+17.If no eval() is present, do NOT mention eval().
+
+
+CODE:
 {code_content}
 """
 
-    try:
+        # ✅ Retry API
+        response = None
+        for _ in range(2):
+            try:
+                response = requests.post(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                        "Content-Type": "application/json"
+                    },
+                    json={
+                        "model": MODEL_NAME,
+                        "messages": [
+                            {"role": "system", "content": "Return only valid JSON."},
+                            {"role": "user", "content": prompt}
+                        ],
+                        "temperature": 0.0,
+                        "response_format": {"type": "json_object"}
+                    },
+                    timeout=20
+                )
+                break
+            except requests.exceptions.Timeout:
+                continue
 
-        response = requests.post(
-            "https://openrouter.ai/api/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-                "Content-Type": "application/json"
-            },
-            json={
-                "model": "meta-llama/llama-3-8b-instruct",
-                "messages": [
-                    {"role": "user", "content": prompt}
-                ],
-                "response_format": {"type": "json_object"}
-            }
-        )
+        if not response or response.status_code != 200:
+            return jsonify({"error": "API failed"}), 500
 
         result = response.json()
 
-        ai_output = result["choices"][0]["message"]["content"]
+        choices = result.get("choices", [])
+        if not choices:
+            raise ValueError("No response from AI")
 
-        try:
-            parsed_output = json.loads(ai_output)
+        ai_output = choices[0].get("message", {}).get("content", "")
 
-        except json.JSONDecodeError:
-            print("Raw AI output:", ai_output)
+        parsed_output = safe_json_parse(ai_output)
+        if not parsed_output:
+            raise ValueError("Invalid JSON from AI")
 
-            parsed_output = {
-                "summary": "AI formatting issue occurred",
-                "issues": [],
-                "improved_code": code_content
-            }
+        if not validate_schema(parsed_output):
+            raise ValueError("Invalid schema from AI")
 
-        return jsonify(parsed_output)
+        # ✅ Merge AI + Static
+        ai_issues = parsed_output.get("issues", [])
+        for issue in ai_issues:
+            issue["source"] = "ai"
 
-    except Exception as e:
+        static_issues = static_checks(code_content)
 
-        print("OpenRouter error:", str(e))
+        issues = ai_issues + static_issues
+
+        # ✅ Deduplicate
+        issues = deduplicate_issues(issues)
+
+        # ✅ Normalize severity
+        for issue in issues:
+            if issue.get("severity") not in ["low", "medium", "high"]:
+                issue["severity"] = "medium"
 
         return jsonify({
-            "summary": "AI response formatting issue occurred",
-            "issues": [],
-            "improved_code": code_content
-        }), 200
+            "summary": parsed_output.get("summary", ""),
+            "issues": issues,
+            "issue_count": len(issues),
+            "improved_code": parsed_output.get("improved_code", code_content)
+        })
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
 
 if __name__ == "__main__":
     app.run(port=8000, debug=True)
