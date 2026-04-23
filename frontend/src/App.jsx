@@ -103,7 +103,17 @@ function App() {
 
       {result && (
         <div style={{ marginTop: "20px", textAlign: "left" }}>
-          <h2>📊 Analysis Result</h2>
+          <h2>
+          📊 Analysis Result
+          <span style={{
+            marginLeft: "10px",
+            fontSize: "14px",
+            background: "#333",
+            padding: "4px 10px",
+            borderRadius: "6px",
+          }}>{language.toUpperCase()}
+          </span>
+          </h2>
 
           {/* If the AI returns a simple string */}
           {typeof result === "string" && (
