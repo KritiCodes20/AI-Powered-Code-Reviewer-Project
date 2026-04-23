@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import Editor from "@monaco-editor/react";
 // We use the service import for cleaner code
-import { reviewCode } from "./services/api"; 
+import { reviewCode } from "./services/api";
 
 function App() {
   const [code, setCode] = useState("");
@@ -21,13 +21,25 @@ function App() {
     setResult(null);
 
     try {
-      // Calling the service function you imported
       const data = await reviewCode(code, language);
-      setResult(data);
+
+      try {
+        const parsed =
+          typeof data === "string"
+            ? JSON.parse(data)
+            : data;
+
+        setResult(parsed);
+
+      } catch {
+        setResult(data);
+      }
+
     } catch (error) {
       console.error(error);
       setError("Error reviewing code ❌. Make sure your backend is running on port 5000.");
       setResult(null);
+
     } finally {
       setLoading(false);
     }
@@ -39,14 +51,14 @@ function App() {
       maxWidth: "1000px",
       margin: "auto",
       textAlign: "center",
-      backgroundColor: "#121212", 
+      backgroundColor: "#121212",
       color: "white",
       minHeight: "100vh"
     }}>
       <h1>AI Code Reviewer</h1>
 
-      <select 
-        value={language} 
+      <select
+        value={language}
         onChange={(e) => setLanguage(e.target.value)}
         style={{ padding: "5px", marginBottom: "20px" }}
       >
@@ -114,7 +126,7 @@ function App() {
               <h3>⚠️ Issues Found: {(result.issues || []).length}</h3>
 
               {(result.issues || []).length === 0 ? (
-                <p style={{ color: "#00c853", fontWeight: "bold"}}>✅ No issues detected - clean code!</p>
+                <p style={{ color: "#00c853", fontWeight: "bold" }}>✅ No issues detected - clean code!</p>
               ) : (
                 (result.issues || []).map((issue, index) => (
                   <div key={index} style={{
@@ -128,16 +140,16 @@ function App() {
                     <p><strong>Line:</strong> {issue.line}</p>
                     <p><strong>Issue:</strong> {issue.issue}</p>
                     <p><strong>Suggestion:</strong> {issue.suggestion}</p>
-                    <p style={{ 
-                      color: issue.severity === "high" ? "#ff4d4d" : "#ffa500",
-                      fontWeight: "bold" 
+                    <p style={{
+                      color: issue.severity === "high" ? "#ff4d4d" : issue.severity === "medium" ? "#ffa500" : "#00c853",
+                      fontWeight: "bold"
                     }}>
                       Severity: {issue.severity?.toUpperCase()}
                     </p>
                   </div>
                 ))
               )}
-              
+
               {result.improved_code && (
                 <>
                   <h3>✅ Improved Code</h3>
