@@ -104,7 +104,7 @@ Analyze this {language} code as a strict senior engineer.
 
 RETURN STRICT JSON ONLY:
 {{
-  "summary": "Overall assessment",
+  "summary": "2-3 sentence explanation including code quality, major issues (if any), and improvement suggestion",
   "issues": [
     {{
       "line": 1,
@@ -117,23 +117,19 @@ RETURN STRICT JSON ONLY:
 }}
 
 RULES:
-1. Analyze ONLY the given code. Do NOT assume external context.
-2. Detect undefined variables ONLY if they are used without declaration.
-3. Function parameters and default parameters are ALWAYS defined.
-4. Do NOT assume missing values or runtime scenarios.
-5. eval() usage → HIGH severity.
-6. Assignment inside condition (if(a = 5)) → HIGH severity.
-7. Use of var → LOW severity.
-8. Do NOT report false positives.
-9. Only report issues that are directly visible in the code.
-10. If code is correct, return empty issues array.
-11. Do NOT invent issues or hypothetical bugs.
-12. Preserve original logic strictly.
-13. Improved code must fix only real issues.
-14. Do NOT modify correct code unnecessarily.
-15. Suggestions must be specific and actionable.
-16. Never speculate about values not explicitly present.
-17.If no eval() is present, do NOT mention eval().
+1. Analyze ONLY the given code.
+2. Report ONLY real, visible issues.
+3. If NO critical issues:
+   - Still suggest minor improvements (readability, best practices).
+4. Always provide a meaningful summary (at least 1–2 sentences).
+5. Avoid generic phrases like "code looks fine".
+6. If code is correct:
+   - issues = []
+   - BUT improved_code should still enhance readability or best practices.
+7. Fix ALL detected issues in improved_code.
+8. Prefer modern best practices (e.g., let/const over var).
+9. Do NOT invent undefined variables or runtime assumptions.
+10. Suggestions must be specific and actionable.
 
 
 CODE:
@@ -201,15 +197,22 @@ CODE:
                 issue["severity"] = "medium"
 
         return jsonify({
-            "summary": parsed_output.get("summary", ""),
-            "issues": issues,
-            "issue_count": len(issues),
-            "improved_code": parsed_output.get("improved_code", code_content)
-        })
+    "summary": parsed_output.get("summary") or "Code analyzed successfully",
+    "issues": issues or [],
+    "issue_count": len(issues),
+    "improved_code": parsed_output.get("improved_code") or code_content
+})
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+     print("AI ERROR:", str(e))  # for debugging
 
+    return jsonify({
+        "summary": "AI could not generate full analysis",
+        "issues": [],
+        "issue_count": 0,
+        "improved_code": "",
+        "error": str(e)
+    }), 200   # 👈 IMPORTANT: send 200, not 500
 
 if __name__ == "__main__":
     app.run(port=8000, debug=True)

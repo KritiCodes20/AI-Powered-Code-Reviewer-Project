@@ -47,7 +47,7 @@ app.post("/review", async (req, res) => {
     // depending on your Python code. I'll use 8000/review based on your Upstream.
     const aiServiceResponse = await axios.post("http://127.0.0.1:8000/review",
       {code, language},
-      { timeout: 10000 } // ⏱ timeout protection - so that user will not have to wit for too long
+      // { timeout: 10000 } // ⏱ timeout protection - so that user will not have to wit for too long
     );
 
     console.log("Response received from Flask ✅");
@@ -55,8 +55,6 @@ app.post("/review", async (req, res) => {
     // Send the AI's actual results back to the frontend
     const data = aiServiceResponse.data;
     console.log("AI response:", data);
-
-    res.json(data);
 
 
     // ❌ AI returned error
