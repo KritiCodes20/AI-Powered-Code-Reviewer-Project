@@ -86,6 +86,43 @@ def deduplicate_issues(issues):
 
     return unique
 
+# 🔥 -------- AI CALL FUNCTION --------
+def call_ai(prompt, temperature=0.0):
+    try:
+        response = requests.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                "Content-Type": "application/json"
+            },
+            json={
+                "model": MODEL_NAME,
+                "messages": [
+                    {"role": "system", "content": "Return only valid JSON."},
+                    {"role": "user", "content": prompt}
+                ],
+                "temperature": temperature,
+                "response_format": {"type": "json_object"}
+            },
+            timeout=20
+        )
+
+        if response.status_code != 200:
+            return None
+
+        data = response.json()
+        choices = data.get("choices", [])
+
+        if not choices:
+            return None
+
+        content = choices[0]["message"]["content"]
+        return safe_json_parse(content)
+
+    except Exception as e:
+        print("AI CALL ERROR:", e)
+        return None
+
 
 @app.route("/review", methods=["POST"])
 def review_code():
@@ -130,54 +167,33 @@ RULES:
 8. Prefer modern best practices (e.g., let/const over var).
 9. Do NOT invent undefined variables or runtime assumptions.
 10. Suggestions must be specific and actionable.
+11. Improved code must not be identical to input unless absolutely necessary.
 
 
 CODE:
 {code_content}
 """
+        # 🧠 First AI Call
+        parsed_output = call_ai(prompt, temperature=0.0)
 
-        # ✅ Retry API
-        response = None
-        for _ in range(2):
-            try:
-                response = requests.post(
-                    "https://openrouter.ai/api/v1/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-                        "Content-Type": "application/json"
-                    },
-                    json={
-                        "model": MODEL_NAME,
-                        "messages": [
-                            {"role": "system", "content": "Return only valid JSON."},
-                            {"role": "user", "content": prompt}
-                        ],
-                        "temperature": 0.0,
-                        "response_format": {"type": "json_object"}
-                    },
-                    timeout=20
-                )
-                break
-            except requests.exceptions.Timeout:
-                continue
+        if not parsed_output or not validate_schema(parsed_output):
+            raise ValueError("Invalid AI response")
 
-        if not response or response.status_code != 200:
-            return jsonify({"error": "API failed"}), 500
+        # 🔁 Retry if improved_code same
+        if parsed_output.get("improved_code", "").strip() == code_content.strip():
+            print("Retrying AI for better improvement...")
 
-        result = response.json()
+            retry_prompt = prompt + "\nIMPORTANT: Improved code MUST be different."
 
-        choices = result.get("choices", [])
-        if not choices:
-            raise ValueError("No response from AI")
+            retry_output = call_ai(retry_prompt, temperature=0.2)
 
-        ai_output = choices[0].get("message", {}).get("content", "")
-
-        parsed_output = safe_json_parse(ai_output)
-        if not parsed_output:
-            raise ValueError("Invalid JSON from AI")
-
-        if not validate_schema(parsed_output):
-            raise ValueError("Invalid schema from AI")
+            if retry_output and retry_output.get("improved_code"):
+                parsed_output["improved_code"] = retry_output["improved_code"]
+        
+        # Fix weak summary
+        summary = parsed_output.get("summary", "")
+        if len(summary.split()) < 8:
+            parsed_output["summary"] = "The code has been analyzed for correctness, structure, and best practices. Improvements have been suggested where applicable."
 
         # ✅ Merge AI + Static
         ai_issues = parsed_output.get("issues", [])
@@ -195,12 +211,14 @@ CODE:
         for issue in issues:
             if issue.get("severity") not in ["low", "medium", "high"]:
                 issue["severity"] = "medium"
-
+        
+        print("FINAL OUTPUT:", parsed_output)
+        
         return jsonify({
-    "summary": parsed_output.get("summary") or "Code analyzed successfully",
-    "issues": issues or [],
-    "issue_count": len(issues),
-    "improved_code": parsed_output.get("improved_code") or code_content
+             "summary": parsed_output.get("summary") or "Code analyzed successfully",
+             "issues": issues or [],
+             "issue_count": len(issues),
+             "improved_code": parsed_output.get("improved_code") or code_content
 })
 
     except Exception as e:
@@ -212,7 +230,7 @@ CODE:
         "issue_count": 0,
         "improved_code": "",
         "error": str(e)
-    }), 200   # 👈 IMPORTANT: send 200, not 500
+    }), 500
 
 if __name__ == "__main__":
     app.run(port=8000, debug=True)
