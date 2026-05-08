@@ -220,11 +220,11 @@ CODE:
              "issue_count": len(issues),
              "improved_code": parsed_output.get("improved_code") or code_content
 })
-
+    
     except Exception as e:
-     print("AI ERROR:", str(e))  # for debugging
+       print("AI ERROR:", str(e))  # for debugging
 
-    return jsonify({
+       return jsonify({
         "summary": "AI could not generate full analysis",
         "issues": [],
         "issue_count": 0,
