@@ -45,6 +45,49 @@ function App() {
     }
   };
 
+const saveReview = async () => {
+
+  try {
+
+    await fetch(
+      "http://localhost:5000/reviews",
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json",
+        },
+
+        body: JSON.stringify({
+          fileName: "User Code",
+          language,
+          summary:
+            result.summary || "No summary",
+
+          score:
+            result.score || 7,
+
+          review: result,
+
+          createdAt: new Date(),
+        }),
+      }
+    );
+
+    alert(
+      "Review saved successfully ✅"
+    );
+
+  } catch (error) {
+
+    console.error(error);
+
+    alert(
+      "Failed to save review ❌"
+    );
+  }
+};
+
   return (
     <div style={{
       padding: "20px",
@@ -56,6 +99,22 @@ function App() {
       minHeight: "100vh"
     }}>
       <h1>AI Code Reviewer</h1>
+
+      <button
+        onClick={() => window.location.href = "/history"}
+        style={{
+          padding: "10px 20px",
+          backgroundColor: "#2196F3",
+          color: "white",
+          border: "none",
+          borderRadius: "5px",
+          cursor: "pointer",
+          marginBottom: "20px",
+          fontSize: "16px"
+        }}
+      >
+        📜 View History
+      </button>
 
       <select
         value={language}
@@ -104,16 +163,33 @@ function App() {
       {result && (
         <div style={{ marginTop: "20px", textAlign: "left" }}>
           <h2>
-          📊 Analysis Result
-          <span style={{
-            marginLeft: "10px",
-            fontSize: "14px",
-            background: "#333",
-            padding: "4px 10px",
-            borderRadius: "6px",
-          }}>{language.toUpperCase()}
-          </span>
+            📊 Analysis Result
+            <span style={{
+              marginLeft: "10px",
+              fontSize: "14px",
+              background: "#333",
+              padding: "4px 10px",
+              borderRadius: "6px",
+            }}>{language.toUpperCase()}
+            </span>
+
           </h2>
+
+          <button
+            onClick={saveReview}
+            style={{
+              marginTop: "15px",
+              padding: "10px 20px",
+              backgroundColor: "#2196F3",
+              color: "white",
+              border: "none",
+              borderRadius: "5px",
+              cursor: "pointer",
+              fontSize: "16px"
+            }}
+          >
+            Save Review
+          </button>
 
           {/* If the AI returns a simple string */}
           {typeof result === "string" && (
