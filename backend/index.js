@@ -13,6 +13,17 @@ app.use(express.json());
 
 const PORT = 5000;
 
+function validateAIResponse(data) {
+
+  return (
+    data &&
+    typeof data.summary === "string" &&
+    Array.isArray(data.issues) &&
+    typeof data.improved_code === "string"
+  );
+
+}
+
 /* =========================
    ✅ MongoDB Connection
 ========================= */
@@ -72,6 +83,17 @@ app.post("/review", async (req, res) => {
     );
 
     const data = aiResponse.data;
+
+    if (!validateAIResponse(data)) {
+
+      return res.status(500).json({
+        success: false,
+        summary: "Invalid AI response structure",
+        issues: [],
+        improved_code: ""
+      });
+
+    }
 
     if (!data || data.error) {
       return res.status(500).json({
