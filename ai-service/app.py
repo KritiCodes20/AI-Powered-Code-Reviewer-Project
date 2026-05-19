@@ -28,6 +28,12 @@ def validate_schema(data):
     if "issues" not in data or not isinstance(data["issues"], list):
         return False
 
+    if "summary" not in data or not isinstance(data["summary"], str):
+        return False
+
+    if "improved_code" not in data or not isinstance(data["improved_code"], str):
+        return False
+
     for issue in data["issues"]:
         if not isinstance(issue, dict):
             return False
@@ -117,6 +123,10 @@ def call_ai(prompt, temperature=0.0):
             return None
 
         content = choices[0]["message"]["content"]
+
+        if not content:
+            return None
+            
         return safe_json_parse(content)
 
     except Exception as e:
