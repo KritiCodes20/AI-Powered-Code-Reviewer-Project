@@ -1,5 +1,3 @@
-// src/pages/History.jsx
-
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import ReviewCard from "../components/ReviewCard";

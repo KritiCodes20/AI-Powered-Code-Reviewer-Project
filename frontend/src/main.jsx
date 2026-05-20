@@ -1,17 +1,8 @@
-// main.jsx
-
 import React from "react";
 import ReactDOM from "react-dom/client";
-
-import {
-  BrowserRouter,
-  Routes,
-  Route
-} from "react-router-dom";
-
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import App from "./App";
 import History from "./pages/History";
-
 import "./index.css";
 
 ReactDOM.createRoot(
@@ -23,15 +14,8 @@ ReactDOM.createRoot(
 
       <Routes>
 
-        <Route
-          path="/"
-          element={<App />}
-        />
-
-        <Route
-          path="/history"
-          element={<History />}
-        />
+        <Route path="/" element={<App />} />
+        <Route path="/history" element={<History />} />
 
       </Routes>
 

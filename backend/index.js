@@ -105,15 +105,6 @@ app.post("/review", async (req, res) => {
       });
     }
 
-    // ✅ Save to DB
-    await Review.create({
-      code,
-      language,
-      issues: data.issues || [],
-      summary: data.summary || "",
-      improved_code: data.improved_code || ""
-    });
-
     return res.json({
       success: true,
       summary: data.summary,
@@ -132,6 +123,30 @@ app.post("/review", async (req, res) => {
       error: error.message
     });
   }
+});
+
+app.post("/reviews", async (req, res) => {
+
+  try {
+
+    const review = await Review.create(req.body);
+
+    res.status(201).json({
+      success: true,
+      message: "Review saved successfully"
+    });
+
+  } catch (error) {
+
+    console.error("Save Error ❌:", error.message);
+
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+
+  }
+
 });
 
 /* =========================
