@@ -45,48 +45,61 @@ function App() {
     }
   };
 
-const saveReview = async () => {
+  const saveReview = async () => {
 
-  try {
+    try {
 
-    await fetch(
-      "http://localhost:5000/reviews",
-      {
-        method: "POST",
-
-        headers: {
-          "Content-Type": "application/json",
-        },
-
-        body: JSON.stringify({
-          fileName: "User Code",
-          language,
-          summary:
-            result.summary || "No summary",
-
-          score:
-            result.score || 7,
-
-          review: result,
-
-          createdAt: new Date(),
-        }),
+      if (code.length > 5000) {
+        alert("Code too large ❌");
+        return;
       }
-    );
 
-    alert(
-      "Review saved successfully ✅"
-    );
+      await fetch(
+        "http://localhost:5000/reviews",
+        {
+          method: "POST",
 
-  } catch (error) {
+          headers: {
+            "Content-Type": "application/json",
+          },
 
-    console.error(error);
+          body: JSON.stringify({
+            fileName: "User Code",
 
-    alert(
-      "Failed to save review ❌"
-    );
-  }
-};
+            code,
+
+            language,
+
+            summary:
+              result.summary || "No summary",
+
+            score:
+              result.score || 7,
+
+            issues:
+              result.issues || [],
+
+            improved_code:
+              result.improved_code || "",
+
+            createdAt: new Date(),
+          }),
+        }
+      );
+
+      alert(
+        "Review saved successfully ✅"
+      );
+
+    } catch (error) {
+
+      console.error(error);
+
+      alert(
+        "Failed to save review ❌"
+      );
+    }
+  };
 
   return (
     <div style={{

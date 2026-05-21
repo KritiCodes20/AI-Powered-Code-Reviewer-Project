@@ -2,9 +2,10 @@ const mongoose = require("mongoose");
 
 const reviewSchema = new mongoose.Schema({
   code: {
-    type: String,
-    required: true
-  },
+   type: String,
+   required: true,
+   maxlength: 5000
+},
   language: {
     type: String,
     default: "javascript"
@@ -22,9 +23,10 @@ const reviewSchema = new mongoose.Schema({
     default: ""
   },
   createdAt: {
-    type: Date,
-    default: Date.now
-  }
+   type: Date,
+   default: Date.now,
+   index: true
+}
 });
 
 module.exports = mongoose.model("Review", reviewSchema);
